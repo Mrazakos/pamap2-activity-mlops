@@ -1,0 +1,21 @@
+{
+  "run_id": "d2fb3901973c42688870da6fa36b2569",
+  "test_accuracy": 0.7787144362486829,
+  "test_balanced_accuracy": 0.7824686035317209,
+  "test_f1_ascending_stairs": 0.9,
+  "test_f1_cycling": 0.9312169312169312,
+  "test_f1_descending_stairs": 0.9,
+  "test_f1_ironing": 0.7007874015748031,
+  "test_f1_lying": 0.753731343283582,
+  "test_f1_nordic_walking": 0.96,
+  "test_f1_rope_jumping": 0.9574468085106383,
+  "test_f1_running": 0.9512195121951219,
+  "test_f1_sitting": 0.02197802197802198,
+  "test_f1_standing": 0.07272727272727272,
+  "test_f1_vacuum_cleaning": 0.8615384615384616,
+  "test_f1_walking": 0.9570552147239264,
+  "test_macro_f1": 0.7473084139790633,
+  "test_macro_f1_all_classes": 0.7473084139790633,
+  "test_subject_101_macro_f1": 0.7473084139790633,
+  "test_weighted_f1": 0.7307305914229328
+}

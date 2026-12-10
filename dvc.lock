@@ -154,8 +154,8 @@ stages:
       nfiles: 3
     - path: src/features.py
       hash: md5
-      md5: 1d25c5cab1e48f527a15609a39076461
-      size: 10759
+      md5: 61b1d32ba8bcb464687de5579fc22c9c
+      size: 11676
     - path: src/windows.py
       hash: md5
       md5: 5f6dfef47004bde7f069477d0fad5b17
@@ -251,8 +251,8 @@ stages:
       size: 2474
     - path: src/train.py
       hash: md5
-      md5: 06753f40178c70dcde99b1625164280c
-      size: 23542
+      md5: 7d724c4d78562fa5a7510c51692a5fb6
+      size: 23982
     params:
       configs/params.yaml:
         baseline:
@@ -268,6 +268,146 @@ stages:
     outs:
     - path: models/baseline
       hash: md5
-      md5: 518c6e853d990b5486d954c62cb9ca5f.dir
-      size: 3346076
+      md5: 26d5cdfafb1609a5135cc66cd6a9bde0.dir
+      size: 3346077
       nfiles: 2
+  train:
+    cmd: python -m src.main train --output-dir models/deep
+    deps:
+    - path: data/clean
+      hash: md5
+      md5: fd82a96c985b17672da647b989f1ee5e.dir
+      size: 215551511
+      nfiles: 2
+    - path: src/evaluate.py
+      hash: md5
+      md5: 0010d166110d916db5d2c79e8f773614
+      size: 8552
+    - path: src/models
+      hash: md5
+      md5: 36e11aef3959df2d9c2871b59b76373d.dir
+      size: 38043
+      nfiles: 10
+    - path: src/train.py
+      hash: md5
+      md5: 7d724c4d78562fa5a7510c51692a5fb6
+      size: 23982
+    - path: src/windows.py
+      hash: md5
+      md5: 5f6dfef47004bde7f069477d0fad5b17
+      size: 15880
+    params:
+      configs/params.yaml:
+        clean:
+          v1:
+            drop_transient: true
+            drop_duplicates: false
+            channels: all
+            clip_to_sensor_range: false
+            interpolate_limit:
+            hr_ffill_limit:
+            max_gap_seconds:
+            split_on_label_change: false
+            min_label_purity: 0.0
+          v2:
+            drop_transient: true
+            drop_duplicates: true
+            channels: motion
+            clip_to_sensor_range: true
+            interpolate_limit: 10
+            hr_ffill_limit: 200
+            max_gap_seconds: 0.05
+            split_on_label_change: true
+            min_label_purity: 1.0
+        data:
+          version: v2
+          sensor_subset: all
+        dataset.activities:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+        - 7
+        - 12
+        - 13
+        - 16
+        - 17
+        - 24
+        model:
+          name: cnn
+          conv_channels:
+          - 64
+          - 128
+          - 128
+          kernel_size: 7
+          dropout: 0.3
+          gru_hidden: 128
+          gru_layers: 1
+        seed: 42
+        split:
+          val_subjects:
+          - 102
+          test_subjects:
+          - 101
+        train:
+          lr: 0.0003
+          batch_size: 64
+          epochs: 40
+          weight_decay: 0.0001
+          class_weighting: true
+          patience: 8
+          scheduler: none
+          num_workers: 2
+          log_every_n_steps: 20
+          device: auto
+          max_windows_per_split:
+          eval_test: false
+        windows:
+          window_seconds: 5.12
+          overlap: 0.5
+          downsample: 1
+    outs:
+    - path: models/deep
+      hash: md5
+      md5: ff325b40647a351f9bdaa42aabe4cedd.dir
+      size: 760833
+      nfiles: 2
+  evaluate:
+    cmd: python -m src.main evaluate --model-dir models/baseline --report
+      reports/baseline_test_metrics.json && python -m src.main evaluate
+      --model-dir models/deep --report reports/deep_test_metrics.json
+    deps:
+    - path: data/clean
+      hash: md5
+      md5: fd82a96c985b17672da647b989f1ee5e.dir
+      size: 215551511
+      nfiles: 2
+    - path: models/baseline
+      hash: md5
+      md5: 26d5cdfafb1609a5135cc66cd6a9bde0.dir
+      size: 3346077
+      nfiles: 2
+    - path: models/deep
+      hash: md5
+      md5: ff325b40647a351f9bdaa42aabe4cedd.dir
+      size: 760833
+      nfiles: 2
+    - path: src/evaluate.py
+      hash: md5
+      md5: 0010d166110d916db5d2c79e8f773614
+      size: 8552
+    - path: src/workflows.py
+      hash: md5
+      md5: 61327606f9a9d0ccce32c435e49ef5da
+      size: 10940
+    outs:
+    - path: reports/baseline_test_metrics.json
+      hash: md5
+      md5: f2fc67308f168fb1911e94ecb37f7e15
+      size: 808
+    - path: reports/deep_test_metrics.json
+      hash: md5
+      md5: 3513ace9c515db6288e9108da587a493
+      size: 836
