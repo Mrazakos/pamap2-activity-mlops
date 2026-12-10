@@ -134,6 +134,23 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
   reference and the final 300-tree RandomForest (the overall best model), six runs; `all`
   exists for both. The forest computes its features in memory for each subset (run tag
   `features.source=in_memory`).
+* **Observed, forest** (job array 11887, parent `4a4c82fa…`; same 5,425 / 999 train/val windows
+  for every subset):
+
+  | Sensors | Run | features | val macro-F1 | *standing* | *sitting* | stairs up / down | *vacuum* |
+  |---|---|---|---|---|---|---|---|
+  | all (reference) | `81d85a59` | 515 | 0.921 | 0.92 | 0.92 | 0.92 / 0.89 | 0.83 |
+  | `wrist_hr` | `8971dc0b` | 179 | 0.920 | 0.89 | 0.89 | 0.79 / 0.79 | 0.92 |
+  | `wrist` | `d8d1e65e` | 168 | 0.886 | 0.91 | 0.88 | 0.77 / 0.77 | 0.83 |
+  | `chest_hr` | `740efc33` | 179 | 0.519 | 0.22 | 0.63 | 0.37 / 0.03 | 0.82 |
+
+  The hypothesis holds for stairs (wrist-only loses 0.12–0.15 F1 on each direction) but not for
+  posture: the wrist alone still separates sitting and standing for this validation subject.
+  Heart rate is worth 0.034 macro-F1 on top of the wrist and almost closes the gap to all
+  three IMUs (0.920 vs 0.921), mostly by fixing *vacuum cleaning*. The chest IMU with heart
+  rate is far worse than the wrist alone: it cannot tell *descending stairs* (0.03) or
+  *standing* (0.22) apart for subject 102. For the forest, a smartwatch with a heart-rate
+  sensor is enough on this validation subject; the chest strap is not.
 
 ## Additional model: CNN-GRU
 
@@ -151,6 +168,11 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * **Runs as submitted (2026-12-10).** `data.version=v1` for the CNN-GRU reference and the
   final 300-tree RandomForest; their v2 runs exist. Both read v1 through `src/data_versions.py`
   (`data/versions/v1/clean`, identical to tag `data-v1`), never the v2 workspace.
+* **Observed, forest** (same job array 11887): v1 run `35425b6c` reaches val macro-F1 0.830,
+  against 0.921 on v2 (`81d85a59`), although v1 keeps more channels (938 features vs 515:
+  orientation, ±6 g accelerometer, temperature) and slightly more windows (5,573 / 1,027). The
+  loss is concentrated in *sitting* (0.31 vs 0.92) and *standing* (0.78 vs 0.92). Hypothesis
+  confirmed: the full quality pipeline is worth 0.09 macro-F1 to the forest.
 
 ## Final
 
