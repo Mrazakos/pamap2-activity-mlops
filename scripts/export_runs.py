@@ -22,6 +22,7 @@ from src.tracking import experiment_name, tracking_uri
 
 START, END = "<!-- runs-table:start -->", "<!-- runs-table:end -->"
 PARAMS: dict[str, str] = {
+    "seed": "seed",
     "data.version": "data",
     "data.sensor_subset": "sensors",
     "windows.window_seconds": "window s",
@@ -30,12 +31,15 @@ PARAMS: dict[str, str] = {
     "model.dropout": "dropout",
     "model.conv_channels": "channels",
     "train.class_weighting": "cls-w",
+    "train.weight_decay": "wd",
+    "train.scheduler": "sched",
     "baseline.n_estimators": "trees",
     "baseline.max_depth": "depth",
 }
 METRICS: dict[str, str] = {
     "best_val_macro_f1": "val macro-F1",
     "best_val_accuracy": "val acc",
+    "best_val_f1_standing": "val F1 standing",
     "test_macro_f1": "test macro-F1",
     "test_accuracy": "test acc",
     "best_epoch": "best ep",
@@ -72,7 +76,8 @@ def runs_frame() -> pd.DataFrame:
     for key, label in METRICS.items():
         table[label] = runs.get(f"metrics.{key}", pd.Series(dtype=float)).round(4)
     table["run_id"] = runs["run_id"].str[:8]
-    keep = table["stage"].isin(["baseline", "train", "loso", "hpo"])
+    # Sweep parents only group runs (their name is the "round" column), so they get no row.
+    keep = table["stage"].isin(["baseline", "train", "loso"])
     return table.loc[keep].reset_index(drop=True)
 
 
