@@ -108,6 +108,11 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * **Selection.** Mean val macro-F1 over the four seeds decides the deep model for the final
   round (CNN-GRU vs CNN) and the forest size (500 vs 300 trees, if 500 is not ahead by more than
   the forest's own seed spread the cheaper 300 trees stay).
+* **GPU type.** The deep part was first submitted on `rtx2080ti` (job array 11883, parent
+  `9a95e147…`) and cancelled before any task started: those nodes were booked by other jobs for
+  about 15 h. It runs on `rtx2080` instead (`configs/sweeps/round_d_seeds_rtx2080.txt`), with
+  seed 42 re-run there too, so the four seeds of each model come from one GPU type. Round C, the
+  data round and the final model use the same GPU type (see [Reproducibility](reproducibility.md)).
 * **Observed, forest** (job array 11884, parent `b6d76527…`). 500 trees, val macro-F1 by seed:
   0.924 (42), 0.932 (1, `68dad49d`), 0.928 (2, `2595c37e`), 0.929 (3, `d2df703b`); mean 0.928,
   range 0.008. The forest is less seed-stable than hypothesised (0.008, not < 0.005), but every
