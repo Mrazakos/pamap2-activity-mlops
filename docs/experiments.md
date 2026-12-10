@@ -108,6 +108,13 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * **Selection.** Mean val macro-F1 over the four seeds decides the deep model for the final
   round (CNN-GRU vs CNN) and the forest size (500 vs 300 trees, if 500 is not ahead by more than
   the forest's own seed spread the cheaper 300 trees stay).
+* **Observed, forest** (job array 11884, parent `b6d76527…`). 500 trees, val macro-F1 by seed:
+  0.924 (42), 0.932 (1, `68dad49d`), 0.928 (2, `2595c37e`), 0.929 (3, `d2df703b`); mean 0.928,
+  range 0.008. The forest is less seed-stable than hypothesised (0.008, not < 0.005), but every
+  seed stays far above every deep run so far. *Standing* F1 is 0.91–0.93 for all seeds.
+* **Decision, forest.** 500 trees led 300 trees by 0.004 at seed 42, half the forest's own seed
+  range, so by the rule above the default 300-tree forest stays the final baseline (no change
+  to `configs/params.yaml`, the DVC `baseline` stage is already that model).
 
 ## Round B: window length, then capacity and regularisation
 
@@ -124,8 +131,8 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
   the ankle and chest sensors capture; heart rate partly compensates for intensity.
 * **Runs.** Best config with `data.sensor_subset ∈ {all, wrist_hr, wrist}` (+ `chest_hr` if budget allows).
 * **Runs as submitted (2026-12-10).** `wrist_hr`, `wrist`, `chest_hr` for both the CNN-GRU
-  reference and the 500-tree RandomForest (the overall best model), six runs; `all` exists for
-  both. The forest computes its features in memory for each subset (run tag
+  reference and the final 300-tree RandomForest (the overall best model), six runs; `all`
+  exists for both. The forest computes its features in memory for each subset (run tag
   `features.source=in_memory`).
 
 ## Additional model: CNN-GRU
@@ -142,7 +149,7 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
   generalisation; the full pipeline should score higher on validation.
 * **Runs.** The best config on `data.version=v1` and `v2` (v1 is fetched from its DVC tag).
 * **Runs as submitted (2026-12-10).** `data.version=v1` for the CNN-GRU reference and the
-  500-tree RandomForest; their v2 runs exist. Both read v1 through `src/data_versions.py`
+  final 300-tree RandomForest; their v2 runs exist. Both read v1 through `src/data_versions.py`
   (`data/versions/v1/clean`, identical to tag `data-v1`), never the v2 workspace.
 
 ## Final
