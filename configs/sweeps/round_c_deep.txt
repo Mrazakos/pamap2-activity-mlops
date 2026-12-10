@@ -1,0 +1,26 @@
+# Round C, data round and Round B (class weighting) on the final CNN (lr 3e-4), four seeds each,
+# because Round D showed a seed spread of ~0.10 for single deep runs. Run on rtx2080.
+# Submit in parts (QOS: 10 submitted jobs):
+#   PARENT_RUN_ID=$(python -m src.main sweep-init --name round_c_deep --hypothesis "<hypothesis>" | tail -1)
+#   SWEEP_FILE=configs/sweeps/round_c_deep.txt PARENT_RUN_ID=$PARENT_RUN_ID COMMAND=train sbatch --job-name=round_c_deep --gres=gpu:rtx2080:1 --array=0-9%2 slurm/sweep.sh
+#   then SWEEP_FILE=... PARENT_RUN_ID=... COMMAND=train sbatch --job-name=round_c_deep --gres=gpu:rtx2080:1 --array=10-19%2 slurm/sweep.sh
+data.sensor_subset=wrist_hr seed=42
+data.sensor_subset=wrist_hr seed=1
+data.sensor_subset=wrist_hr seed=2
+data.sensor_subset=wrist_hr seed=3
+data.sensor_subset=wrist seed=42
+data.sensor_subset=wrist seed=1
+data.sensor_subset=wrist seed=2
+data.sensor_subset=wrist seed=3
+data.sensor_subset=chest_hr seed=42
+data.sensor_subset=chest_hr seed=1
+data.sensor_subset=chest_hr seed=2
+data.sensor_subset=chest_hr seed=3
+data.version=v1 seed=42
+data.version=v1 seed=1
+data.version=v1 seed=2
+data.version=v1 seed=3
+train.class_weighting=false seed=42
+train.class_weighting=false seed=1
+train.class_weighting=false seed=2
+train.class_weighting=false seed=3

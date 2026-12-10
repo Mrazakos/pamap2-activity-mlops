@@ -93,7 +93,7 @@ that the CNN fails by over-fitting the training subjects, not through its optimi
 
 Superseded by Round S, which ran its window-length and capacity/regularisation questions as
 single changes against the reference. Only class weighting is left; it runs with Round C on the
-new reference: `model.name=cnn_gru train.class_weighting=false`.
+deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class_weighting=false`.
 
 ## Round D: seed noise floor (added 2026-12-10, before its runs)
 
@@ -108,6 +108,29 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * **Selection.** Mean val macro-F1 over the four seeds decides the deep model for the final
   round (CNN-GRU vs CNN) and the forest size (500 vs 300 trees, if 500 is not ahead by more than
   the forest's own seed spread the cheaper 300 trees stay).
+* **Observed, deep** (job array 11893 on `rtx2080`, parent `e1b6c90b…`):
+
+  | Seed | CNN | best ep | *standing* | CNN-GRU | best ep | *standing* |
+  |---|---|---|---|---|---|---|
+  | 42 | 0.810 (`c1073bc6`) | 20 | 0.06 | 0.816 (`72d7b904`) | 1 | 0.79 |
+  | 1 | 0.767 (`67ed373f`) | 8 | 0.12 | 0.790 (`b803a899`) | 10 | 0.15 |
+  | 2 | 0.867 (`20c24306`) | 0 | 0.89 | 0.849 (`90327f0d`) | 8 | 0.83 |
+  | 3 | 0.778 (`81e25c59`) | 1 | 0.17 | 0.738 (`061fa61e`) | 8 | 0.88 |
+  | **mean** | **0.806** | | | **0.798** | | |
+
+  The seed spread is about 0.10 for both models, ten times the hypothesised floor: every
+  difference between single deep runs in Rounds A and S (at most 0.05) is within seed noise, so
+  those rounds could not have ranked their settings. The CNN-GRU passes its *standing* test
+  (F1 > 0.5 in two of three new seeds), but the CNN also recovers *standing* with seed 2, so
+  this is not specific to the recurrent layer: whether a run learns subject 102's standing
+  posture depends on the seed. The seed-42 CNN on `rtx2080` (0.810) differs from the same
+  config on `rtx2080ti` (0.812), as expected across GPU types.
+* **Decision, deep.** By the rule above (mean over four seeds) the **CNN with `lr=3e-4`** is the
+  final deep model (0.806 vs 0.798; the margin is itself within noise, but the rule was fixed
+  before the runs). The seed stays 42, as fixed for all rounds: picking the best seed on
+  validation would be selection on noise. Consequence for the remaining rounds: a single deep
+  run cannot be compared with another, so every deep configuration in Round C, the data round
+  and Round B runs with the same four seeds and is compared by its mean.
 * **GPU type.** The deep part was first submitted on `rtx2080ti` (job array 11883, parent
   `9a95e147…`) and cancelled before any task started: those nodes were booked by other jobs for
   about 15 h. It runs on `rtx2080` instead (`configs/sweeps/round_d_seeds_rtx2080.txt`), with
@@ -135,9 +158,10 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * **Hypothesis.** A wrist-only device loses most on posture (sitting/standing) and stairs, which
   the ankle and chest sensors capture; heart rate partly compensates for intensity.
 * **Runs.** Best config with `data.sensor_subset ∈ {all, wrist_hr, wrist}` (+ `chest_hr` if budget allows).
-* **Runs as submitted (2026-12-10).** `wrist_hr`, `wrist`, `chest_hr` for both the CNN-GRU
-  reference and the final 300-tree RandomForest (the overall best model), six runs; `all`
-  exists for both. The forest computes its features in memory for each subset (run tag
+* **Runs as submitted (2026-12-10).** `wrist_hr`, `wrist`, `chest_hr` for the final 300-tree
+  RandomForest (the overall best model; `all` exists). After Round D, the deep part runs on the
+  final CNN (`lr=3e-4`) with seeds 42, 1, 2, 3 per subset (`configs/sweeps/round_c_deep.txt`,
+  `rtx2080`), compared with the Round D CNN mean for `all` (0.806). The forest computes its features in memory for each subset (run tag
   `features.source=in_memory`).
 * **Observed, forest** (job array 11887, parent `4a4c82fa…`; same 5,425 / 999 train/val windows
   for every subset):
@@ -170,8 +194,8 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
   boundaries with majority labels, saturating ±6 g channels and invalid orientation kept) hurts
   generalisation; the full pipeline should score higher on validation.
 * **Runs.** The best config on `data.version=v1` and `v2` (v1 is fetched from its DVC tag).
-* **Runs as submitted (2026-12-10).** `data.version=v1` for the CNN-GRU reference and the
-  final 300-tree RandomForest; their v2 runs exist. Both read v1 through `src/data_versions.py`
+* **Runs as submitted (2026-12-10).** `data.version=v1` for the final 300-tree RandomForest
+  and, after Round D, the final CNN with seeds 42, 1, 2, 3; their v2 runs exist. Both read v1 through `src/data_versions.py`
   (`data/versions/v1/clean`, identical to tag `data-v1`), never the v2 workspace.
 * **Observed, forest** (same job array 11887): v1 run `35425b6c` reaches val macro-F1 0.830,
   against 0.921 on v2 (`81d85a59`), although v1 keeps more channels (938 features vs 515:
@@ -184,3 +208,13 @@ new reference: `model.name=cnn_gru train.class_weighting=false`.
 * Best configuration promoted into `configs/params.yaml`, produced with `dvc repro`, evaluated
   once on the test subjects, then `verify-repro` for the final model and the baseline, and LOSO
   for both.
+* **Final models (decided 2026-12-10, before any of the steps below).** Baseline: RandomForest,
+  300 trees (the default, Round D). Deep: CNN, `lr=3e-4`, seed 42, otherwise the defaults
+  (Round D). The only change to `configs/params.yaml` is `train.lr: 0.0003`.
+* **Steps.** (1) `dvc repro` on `rtx2080`: re-runs `features` and `baseline` (their code
+  changed on this branch, so this also shows the outputs are unchanged), trains the CNN and
+  evaluates both models on test subject 101, once. (2) `verify-repro` for both new runs, at the
+  same commit and GPU type. (3) LOSO for the CNN (the forest's LOSO is job 11892).
+  The LOSO fold that holds out 101 and validates on 102 is the official split, so it repeats the
+  test evaluation; LOSO is submitted only after the final models are fixed, so it cannot
+  influence the choice.

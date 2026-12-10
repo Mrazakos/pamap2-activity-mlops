@@ -85,7 +85,7 @@ model:
   gru_layers: 1
 
 train:
-  lr: 0.001
+  lr: 0.0003                     # final deep model (docs/experiments.md, Round D)
   batch_size: 64
   epochs: 40
   weight_decay: 0.0001
