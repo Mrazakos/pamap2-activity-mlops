@@ -1,0 +1,8 @@
+# Round D: seed noise floor of the two deep candidates (seed 42 exists from Rounds A/S).
+# Submit: scripts/submit_sweep.sh configs/sweeps/round_d_seeds.txt "Round D: how large is seed-to-seed noise?"
+train.lr=0.0003 seed=1
+train.lr=0.0003 seed=2
+train.lr=0.0003 seed=3
+train.lr=0.0003 model.name=cnn_gru seed=1
+train.lr=0.0003 model.name=cnn_gru seed=2
+train.lr=0.0003 model.name=cnn_gru seed=3

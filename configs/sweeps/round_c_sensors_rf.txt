@@ -1,0 +1,6 @@
+# Round C + data round on the RandomForest (CPU, features computed in memory per subset/version).
+# Submit: COMMAND=baseline scripts/submit_sweep.sh configs/sweeps/round_c_sensors_rf.txt "Round C: what does a smartwatch lose? (forest)"
+baseline.n_estimators=500 data.sensor_subset=wrist_hr
+baseline.n_estimators=500 data.sensor_subset=wrist
+baseline.n_estimators=500 data.sensor_subset=chest_hr
+baseline.n_estimators=500 data.version=v1

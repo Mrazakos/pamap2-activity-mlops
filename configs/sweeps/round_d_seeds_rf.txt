@@ -1,0 +1,5 @@
+# Round D, forest part (CPU): 500-tree RandomForest with other seeds (seed 42 exists).
+# Submit: COMMAND=baseline scripts/submit_sweep.sh configs/sweeps/round_d_seeds_rf.txt "Round D: forest seed noise"
+baseline.n_estimators=500 seed=1
+baseline.n_estimators=500 seed=2
+baseline.n_estimators=500 seed=3
