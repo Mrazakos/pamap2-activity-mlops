@@ -14,6 +14,17 @@ seed 42, AdamW, early stopping on val macro-F1 (patience 8, max 40 epochs), GPU 
   separate most activities; this is the bar the CNN has to beat.
 * **Runs.** RandomForest `n_estimators ∈ {100, 300, 500}` × `max_depth ∈ {None, 20}` (cheap, CPU),
   plus LogisticRegression as a sanity check (a linear model on the same features).
+* **Status.** Slurm job array 10587 (2026-11-24), MLflow parent run
+  `edc65d1187…` on the university server. The sweep file holds four of the six grid points
+  (`max_depth=20` only with 300 trees) plus LogisticRegression.
+* **Observed.** RandomForest val macro-F1 0.920 (100 trees, run `086a3e93`), 0.921 (300, `81d85a59`),
+  0.924 (500, `9de24338`); `max_depth=20` gives exactly the 300-tree result (`58af608b`), so trees
+  never reach depth 20 and the depth limit is inactive. Train macro-F1 is 0.9997 for every forest.
+  LogisticRegression reaches 0.833 (`6e97e688`) and fails mainly on *descending stairs* (F1 0.21):
+  the activities the forest separates with non-linear feature combinations. Every forest gets
+  *standing* right (F1 0.92); its weakest class is *vacuum cleaning* (0.82–0.83).
+* **Decision.** 500 trees by the selection rule (val macro-F1). The margin over 300 trees is
+  0.004; Round D measures whether that is more than seed noise.
 
 ## Round A: learning rate (1D CNN)
 
@@ -21,10 +32,11 @@ seed 42, AdamW, early stopping on val macro-F1 (patience 8, max 40 epochs), GPU 
   too low under-fits within 40 epochs.
 * **Runs.** `train.lr ∈ {1e-2, 1e-3, 3e-4, 1e-4}`, everything else fixed.
 * **Next.** The best LR is fixed for all later rounds.
-* **Status.** Submitted 2026-11-23 as Slurm job array 10466, MLflow parent run
-  `35dcc4d8c7fd4eabb888adaaca0ba767` (interim SQLite store). Re-run on the university MLflow
-  server together with Round S.
-* **Observed (interim store).** Best val macro-F1 0.795–0.827 for all four LRs, far below the
+* **Status.** First run 2026-11-23 on the interim SQLite store (job array 10466). Re-run on the
+  university MLflow server 2026-11-24 as job array 10590, parent run `95509c8ed3…`: runs
+  `3711546c` (1e-2), `85529502` (1e-3), `859cddee` (3e-4), `9fc8fdb3` (1e-4). The server re-run
+  reproduced the interim numbers exactly.
+* **Observed.** Best val macro-F1 0.795–0.827 for all four LRs, far below the
   RandomForest (0.921). Train macro-F1 ≈ 0.99 from epoch 2, validation loss rises from the start
   and val macro-F1 swings ±0.05 between epochs, so the LR differences are within noise.
   `lr=1e-2` peaks at epoch 3 and ends at 0.64 (oscillation). Three of four LRs predict almost no
@@ -50,6 +62,52 @@ that the CNN fails by over-fitting the training subjects, not through its optimi
 * **Selection.** Validation macro-F1, plus *standing* F1 and the final-vs-best gap as stability
   checks. The winner becomes the reference for Round C.
 * **Also on the server:** the planned baseline sweep (`configs/sweeps/baseline.txt`).
+* **Status.** 2026-11-24, job arrays 10593/10595/10597/10599 (submitted in parts because of the
+  QOS submit limit), parent run `c35ecc78f1…`.
+* **Observed.**
+
+  | Change | Run | best val macro-F1 | final | best epoch | *standing* F1 |
+  |---|---|---|---|---|---|
+  | reference (CNN, lr 3e-4) | `9275f519` | 0.812 | 0.774 | 20 | 0.06 |
+  | `model.name=cnn_gru` | `66f8ca86` | 0.816 | 0.805 | 1 | 0.79 |
+  | `model.dropout=0.5` | `b9d1edcc` | 0.805 | 0.788 | 11 | 0.00 |
+  | `conv_channels=[32,64,64]` | `d5894db6` | 0.790 | 0.749 | 1 | 0.53 |
+  | `weight_decay=1e-3` | `2cbe4a42` | 0.813 | 0.775 | 20 | 0.06 |
+  | `scheduler=cosine` | `154e215f` | 0.793 | 0.681 | 7 | 0.00 |
+  | `window_seconds=2.56` | `67e6a7af` | 0.777 | 0.701 | 8 | 0.05 |
+
+  The reference run is bit-identical to its Round A twin `859cddee` (same metrics, same best
+  epoch) although it ran in another job array: the training is deterministic across jobs.
+  No change closes the gap to the RandomForest (0.924). Regularisation (dropout, weight decay,
+  cosine) leaves *standing* at 0, as hypothesised. The only stable model that recognises
+  *standing* is the CNN-GRU. It peaks at epoch 1 but, unlike `lr=1e-2` in Round A, stays there
+  (final 0.805, the smallest best-to-final gap of all deep runs). The smaller CNN also recovers
+  some *standing* at epoch 1 but then degrades. Pattern across Rounds A and S: every model that
+  gets *standing* right does so in the first epochs. Longer training memorises the seven
+  training subjects' posture, which validation subject 102 does not share.
+* **Decision.** The CNN-GRU (`lr=3e-4`) becomes the deep reference: it wins on all three
+  selection criteria. Its 0.004 lead in macro-F1 is small; Round D tests whether it and the
+  *standing* recovery survive other seeds. The RandomForest remains the best model overall.
+
+## Round B: status
+
+Superseded by Round S, which ran its window-length and capacity/regularisation questions as
+single changes against the reference. Only class weighting is left; it runs with Round C on the
+new reference: `model.name=cnn_gru train.class_weighting=false`.
+
+## Round D: seed noise floor (added 2026-12-10, before its runs)
+
+* **Why.** Rounds A and S compare single runs whose differences are often below 0.01, and the
+  Round S decision rests on a 0.004 margin. Without the seed-to-seed spread there is no way to
+  tell a real improvement from noise.
+* **Runs.** Seeds 1, 2, 3 (seed 42 exists) for the CNN reference (`lr=3e-4`), the CNN-GRU
+  (`lr=3e-4`) and the 500-tree RandomForest: nine runs.
+* **Hypothesis.** The CNN's val macro-F1 spreads by ≥ 0.01 across seeds, so most Round A/S
+  differences are noise; the RandomForest spreads by < 0.005. The CNN-GRU's *standing* recovery
+  is real if *standing* F1 > 0.5 in at least two of its three new seeds.
+* **Selection.** Mean val macro-F1 over the four seeds decides the deep model for the final
+  round (CNN-GRU vs CNN) and the forest size (500 vs 300 trees, if 500 is not ahead by more than
+  the forest's own seed spread the cheaper 300 trees stay).
 
 ## Round B: window length, then capacity and regularisation
 
@@ -65,12 +123,17 @@ that the CNN fails by over-fitting the training subjects, not through its optimi
 * **Hypothesis.** A wrist-only device loses most on posture (sitting/standing) and stairs, which
   the ankle and chest sensors capture; heart rate partly compensates for intensity.
 * **Runs.** Best config with `data.sensor_subset ∈ {all, wrist_hr, wrist}` (+ `chest_hr` if budget allows).
+* **Runs as submitted (2026-12-10).** `wrist_hr`, `wrist`, `chest_hr` for both the CNN-GRU
+  reference and the 500-tree RandomForest (the overall best model), six runs; `all` exists for
+  both. The forest computes its features in memory for each subset (run tag
+  `features.source=in_memory`).
 
 ## Additional model: CNN-GRU
 
 * **Hypothesis.** A recurrent layer over the CNN feature sequence models the order of movement
   phases (e.g. stairs up vs down) better than global average pooling.
 * **Runs.** `model.name=cnn_gru` with the best Round A/B settings, compared with the CNN.
+* **Status.** Answered in Round S (CNN-GRU became the deep reference) and Round D (seeds).
 
 ## Data round: data-v1 vs data-v2
 
@@ -78,6 +141,9 @@ that the CNN fails by over-fitting the training subjects, not through its optimi
   boundaries with majority labels, saturating ±6 g channels and invalid orientation kept) hurts
   generalisation; the full pipeline should score higher on validation.
 * **Runs.** The best config on `data.version=v1` and `v2` (v1 is fetched from its DVC tag).
+* **Runs as submitted (2026-12-10).** `data.version=v1` for the CNN-GRU reference and the
+  500-tree RandomForest; their v2 runs exist. Both read v1 through `src/data_versions.py`
+  (`data/versions/v1/clean`, identical to tag `data-v1`), never the v2 workspace.
 
 ## Final
 
