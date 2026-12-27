@@ -11,7 +11,7 @@
 | Resume after TIMEOUT | checkpoint after every epoch incl. all RNG states; identical results with or without interruption |
 | scikit-learn | fixed `random_state`; RandomForest results do not depend on `n_jobs` |
 | Data | archive SHA-256 pinned; DVC hashes for every stage output; sorted file lists |
-| Hardware | all tracked GPU runs on `rtx2080ti`; `gpu.name`, driver, CUDA, cuDNN and torch versions are run tags |
+| Hardware | one GPU type per comparison: `rtx2080ti` for Rounds A and S, `rtx2080` from Round D on, including the final models; `gpu.name`, driver, CUDA, cuDNN and torch versions are run tags |
 
 ## External storage and restoration (DVC)
 
@@ -60,4 +60,17 @@ On the cluster, submit the same arguments through the job script:
 
 `python -m src.main verify-repro <run_id>` (as a job: `sbatch slurm/verify_repro.sh <run_id>`)
 re-runs a run from its logged config and asserts identical final metrics, identical metric
-histories and an identical model-weights hash.
+histories and an identical model-weights hash. Submit it on the GPU type in the run's `gpu.name`
+tag: the script defaults to `rtx2080ti`, so runs from Round D on need
+`sbatch --gres=gpu:rtx2080:1 slurm/verify_repro.sh <run_id>`.
+
+## Verification of the final models
+
+| Model | Run | Re-run | Job | Outcome |
+|---|---|---|---|---|
+| CNN, `lr=3e-4` | `0daa3b44` | `10eb5b65` | 11906 | **passed**: 47 metrics, their histories and the weights hash are identical |
+| RandomForest, 300 trees | `d2fb3901` | `d9a697c3` | 11907 | **reported as failed**: 18 of 50 metrics are missing in the re-run |
+
+The 18 missing metrics are all `test_*`: `verify-repro` repeats the test evaluation for deep runs
+only, not for baselines. The other 32 metrics and the weights hash of the forest are identical, so
+the training itself was reproduced. The gap in the tool is open.

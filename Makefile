@@ -47,7 +47,7 @@ mlflow-ui:  ## UI of the interim SQLite store on deep21 (localhost only); tunnel
 	source slurm/mlflow_env.sh >/dev/null && mlflow ui --backend-store-uri $$MLFLOW_INTERIM_URI --host 127.0.0.1 --port $(MLFLOW_PORT)
 
 export-runs:  ## refresh the runs table in docs/results.md from MLflow
-	$(MLFLOW_ENV) $(PY) scripts/export_runs.py
+	$(MLFLOW_ENV) $(PY) -m scripts.export_runs
 
 export-mlflow:  ## package mlflow.db + artifacts for the grader (outside the repo)
 	bash scripts/export_mlflow.sh

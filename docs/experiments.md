@@ -94,6 +94,7 @@ that the CNN fails by over-fitting the training subjects, not through its optimi
 Superseded by Round S, which ran its window-length and capacity/regularisation questions as
 single changes against the reference. Only class weighting is left; it runs with Round C on the
 deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class_weighting=false`.
+These runs were not made in the end.
 
 ## Round D: seed noise floor (added 2026-12-10, before its runs)
 
@@ -116,7 +117,7 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
   | 1 | 0.767 (`67ed373f`) | 8 | 0.12 | 0.790 (`b803a899`) | 10 | 0.15 |
   | 2 | 0.867 (`20c24306`) | 0 | 0.89 | 0.849 (`90327f0d`) | 8 | 0.83 |
   | 3 | 0.778 (`81e25c59`) | 1 | 0.17 | 0.738 (`061fa61e`) | 8 | 0.88 |
-  | **mean** | **0.806** | | | **0.798** | | |
+  | **mean** | **0.805** | | | **0.798** | | |
 
   The seed spread is about 0.10 for both models, ten times the hypothesised floor: every
   difference between single deep runs in Rounds A and S (at most 0.05) is within seed noise, so
@@ -126,7 +127,7 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
   posture depends on the seed. The seed-42 CNN on `rtx2080` (0.810) differs from the same
   config on `rtx2080ti` (0.812), as expected across GPU types.
 * **Decision, deep.** By the rule above (mean over four seeds) the **CNN with `lr=3e-4`** is the
-  final deep model (0.806 vs 0.798; the margin is itself within noise, but the rule was fixed
+  final deep model (0.805 vs 0.798; the margin is itself within noise, but the rule was fixed
   before the runs). The seed stays 42, as fixed for all rounds: picking the best seed on
   validation would be selection on noise. Consequence for the remaining rounds: a single deep
   run cannot be compared with another, so every deep configuration in Round C, the data round
@@ -161,7 +162,7 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
 * **Runs as submitted (2026-12-10).** `wrist_hr`, `wrist`, `chest_hr` for the final 300-tree
   RandomForest (the overall best model; `all` exists). After Round D, the deep part runs on the
   final CNN (`lr=3e-4`) with seeds 42, 1, 2, 3 per subset (`configs/sweeps/round_c_deep.txt`,
-  `rtx2080`), compared with the Round D CNN mean for `all` (0.806). The forest computes its features in memory for each subset (run tag
+  `rtx2080`), compared with the Round D CNN mean for `all` (0.805). The forest computes its features in memory for each subset (run tag
   `features.source=in_memory`).
 * **Observed, forest** (job array 11887, parent `4a4c82fa…`; same 5,425 / 999 train/val windows
   for every subset):
@@ -180,6 +181,21 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
   rate is far worse than the wrist alone: it cannot tell *descending stairs* (0.03) or
   *standing* (0.22) apart for subject 102. For the forest, a smartwatch with a heart-rate
   sensor is enough on this validation subject; the chest strap is not.
+* **Observed, deep** (job array 11909 on `rtx2080`, parent `ece88d5e…`; 7 of the 20 planned runs
+  were made, the rest was dropped):
+
+  | Sensors | 42 | 1 | 2 | 3 | mean |
+  |---|---|---|---|---|---|
+  | all (Round D) | 0.810 | 0.767 | 0.867 | 0.778 | 0.805 |
+  | `wrist_hr` | 0.956 (`d0d4db98`) | 0.963 (`12b9a66a`) | 0.958 (`aea02274`) | 0.952 (`6a05e537`) | 0.957 |
+  | `wrist` | 0.905 (`67cd569e`) | 0.925 (`bf4a285f`) | 0.920 (`5c114209`) | not run | 0.917 |
+
+  The hypothesis is wrong for the CNN: removing the chest and ankle sensors helps, by far more than
+  the seed spread, and *standing* is at least 0.91 in all seven runs. With `wrist_hr` the CNN is
+  above the forest on this validation subject. A likely reason is that the extra channels
+  carry posture and placement differences between subjects that the CNN memorises.
+* **Decision.** None for the final models: they were fixed on 2026-12-10 before these runs, and the
+  result rests on one validation subject. Testing it with LOSO is the first follow-up.
 
 ## Additional model: CNN-GRU
 
@@ -202,6 +218,7 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
   orientation, ±6 g accelerometer, temperature) and slightly more windows (5,573 / 1,027). The
   loss is concentrated in *sitting* (0.31 vs 0.92) and *standing* (0.78 vs 0.92). Hypothesis
   confirmed: the full quality pipeline is worth 0.09 macro-F1 to the forest.
+* **Deep part:** not run.
 
 ## Final
 
@@ -218,3 +235,7 @@ deep model chosen in Round D (the CNN, `lr=3e-4`), with four seeds: `train.class
   The LOSO fold that holds out 101 and validates on 102 is the official split, so it repeats the
   test evaluation; LOSO is submitted only after the final models are fixed, so it cannot
   influence the choice.
+* **Outcome.** Test macro-F1 0.747 (forest, `d2fb3901`) and 0.557 (CNN, `0daa3b44`); LOSO
+  0.930 ± 0.071 (`245f81fd`) and 0.835 ± 0.190 (`8ec85f84`). `verify-repro` passed for the CNN; for the
+  forest it reported the missing test metrics described in [Reproducibility](reproducibility.md).
+  The forest is the better model.

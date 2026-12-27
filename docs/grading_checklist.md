@@ -1,7 +1,6 @@
 # Grading checklist
 
-One row per rubric line, pointing at the evidence. Rows marked *pending* are completed with
-MLflow run ids once the runs exist.
+One row per rubric line, pointing at the evidence.
 
 | # | Requirement | Evidence |
 |---|---|---|
@@ -19,7 +18,7 @@ MLflow run ids once the runs exist.
 | 4b | Hyperparameters logged automatically | `start_run` logs the flattened resolved config + `resolved_config.json` |
 | 4c | Train + validation metrics | `train_loss_step`, `train_*`/`val_*` per epoch (`src/train.py::fit`) |
 | 4d | Artifacts | bundle, confusion matrices, learning curves, reports, feature importances, lock file, Slurm log |
-| 4e | ≥ 4 runs, logical HPO | [Experiments](experiments.md), [Results](results.md) (pending) |
+| 4e | ≥ 4 runs, logical HPO | [Experiments](experiments.md): Rounds A, S, D and C with MLflow parent runs `95509c8e`, `c35ecc78`, `e1b6c90b`, `ece88d5e`; [Results](results.md) |
 | 5a | Modular code | `src/` modules, single `plan_windows` code path |
 | 5b | Docstrings | ruff `D` rules (Google convention), [API reference](api.md) |
 | 5c | Type hints | ruff `ANN` rules |
@@ -28,7 +27,7 @@ MLflow run ids once the runs exist.
 | 5f | Structured logging | `src/utils.py` (`key=value` text or JSON lines, run/stage context) |
 | 6a | ≥ 3 unit tests | `tests/test_clean.py`, `test_windows.py`, `test_features.py`, `test_split.py`, `test_utils.py`, `test_config.py` |
 | 6b | Pandera, valid + invalid | `tests/test_schemas.py` |
-| 6c | ≥ 3 model-behaviour tests | `tests/test_model_behaviour.py` (INV noise, INV shift, MFT, DIR) + `tests/test_models.py` |
+| 6c | ≥ 3 model-behaviour tests | `tests/test_model_behaviour.py` (INV noise, INV shift, MFT, DIR; DIR fails for the final CNN, see [Weaknesses](weaknesses.md)) + `tests/test_models.py` |
 | 6d | Integration test (CLI) | `tests/test_cli.py` |
 | 6e | Tests in pre-commit | `.pre-commit-config.yaml` hook `pytest` |
 | 7a | DVC | `dvc.yaml`, `dvc.lock`, `data/raw.dvc` |
@@ -38,5 +37,5 @@ MLflow run ids once the runs exist.
 | 8a | Automatic CI | `.github/workflows/ci.yml` (push + PR) |
 | 8b | Lint + tests in CI | jobs `lint`, `test` |
 | 8c | Reporting | JUnit check run, step summary, uploaded reports, README badges |
-| 9a | Comparisons | [Results](results.md) (pending) |
-| 9b | Weaknesses | [Weaknesses](weaknesses.md) (pending) |
+| 9a | Comparisons | [Results](results.md): final forest `d2fb3901` against final CNN `0daa3b44`, LOSO `245f81fd` / `8ec85f84` |
+| 9b | Weaknesses | [Weaknesses](weaknesses.md) |

@@ -82,7 +82,8 @@ pre-commit install && pytest -q
 ## Running on the cluster
 
 Never on the login node: every step is a Slurm job (`--account=mlops_2026_fall`). CPU-only jobs
-use no GPU budget; GPU jobs are pinned to `rtx2080ti` so results are bit-identical.
+use no GPU budget; results are bit-identical on the same GPU type only. The scripts default
+to `rtx2080ti`; the final models were trained on `rtx2080` (tag `gpu.name`).
 
 ```bash
 mkdir -p slurm/logs
