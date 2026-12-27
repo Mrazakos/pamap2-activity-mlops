@@ -175,3 +175,30 @@ def test_loso_baseline(tmp_path: Path, tiny_overrides: list[str], mlflow_store: 
 def test_bad_override_fails_cleanly() -> None:
     result = runner.invoke(app, ["preprocess", "--set", "train.nope=1"])
     assert result.exit_code != 0
+
+
+def test_baseline_reuses_or_recomputes_features(
+    tmp_path: Path, tiny_overrides: list[str], mlflow_store: Path
+) -> None:
+    write_raw(tmp_path / "raw_dir")
+    sets = _sets(tiny_overrides)
+    _invoke("clean", *sets, "--no-track")
+    _invoke("features", *sets)
+    models = tmp_path / "models_dir"
+
+    stage = _invoke("baseline", *sets, "--allow-dirty", "--output-dir", str(models / "all"))
+    wrist = _invoke(
+        "baseline",
+        *sets,
+        "--set",
+        "data.sensor_subset=wrist",
+        "--allow-dirty",
+        "--output-dir",
+        str(models / "wrist"),
+    )
+
+    stage_run, wrist_run = mlflow.get_run(str(stage["run_id"])), mlflow.get_run(str(wrist["run_id"]))
+    assert stage_run.data.tags["features.source"] == "features_stage"
+    assert wrist_run.data.tags["features.source"] == "in_memory"
+    assert wrist_run.data.params["data.sensor_subset"] == "wrist"
+    assert int(wrist_run.data.params["data.n_features"]) < int(stage_run.data.params["data.n_features"])

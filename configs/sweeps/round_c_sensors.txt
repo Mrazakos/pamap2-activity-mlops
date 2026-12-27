@@ -1,0 +1,7 @@
+# Round C + data round + last Round B question on the deep reference (CNN-GRU, lr 3e-4).
+# Submit: scripts/submit_sweep.sh configs/sweeps/round_c_sensors.txt "Round C: what does a smartwatch lose?"
+train.lr=0.0003 model.name=cnn_gru data.sensor_subset=wrist_hr
+train.lr=0.0003 model.name=cnn_gru data.sensor_subset=wrist
+train.lr=0.0003 model.name=cnn_gru data.sensor_subset=chest_hr
+train.lr=0.0003 model.name=cnn_gru data.version=v1
+train.lr=0.0003 model.name=cnn_gru train.class_weighting=false

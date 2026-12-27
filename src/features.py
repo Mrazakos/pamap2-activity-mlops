@@ -255,6 +255,49 @@ def run_features(cfg: Config) -> dict[str, object]:
     return feature_meta
 
 
+def feature_mismatch(cfg: Config, meta: dict[str, object]) -> str | None:
+    """Say why stored feature metadata does not fit the config, or ``None`` if it does.
+
+    Args:
+        cfg: Resolved config.
+        meta: Metadata written by the ``features`` stage.
+
+    Returns:
+        A short reason, or ``None`` when version, sensors, window length and split all match.
+    """
+    from src.windows import window_geometry
+
+    expected = {
+        "data_version": cfg.data.version,
+        "sensor_subset": cfg.data.sensor_subset,
+        "window_length": window_geometry(cfg.windows)[0],
+    }
+    for key, value in expected.items():
+        if meta[key] != value:
+            return f"features were built with {key}={meta[key]!r}, config has {value!r}"
+    subjects = meta["split_subjects"]
+    if subjects["val"] != sorted(cfg.split.val_subjects) or subjects[  # type: ignore[index]
+        "test"
+    ] != sorted(cfg.split.test_subjects):
+        return "features were built for a different split"
+    return None
+
+
+def stored_features_match(cfg: Config) -> bool:
+    """Whether the ``features`` stage output exists and was built for this config.
+
+    Args:
+        cfg: Resolved config.
+
+    Returns:
+        ``True`` if ``load_feature_table`` would succeed.
+    """
+    from src.utils import read_json
+
+    meta_path = Path(cfg.paths.features_dir) / "meta.json"
+    return meta_path.exists() and feature_mismatch(cfg, read_json(meta_path)) is None
+
+
 def load_feature_table(cfg: Config) -> tuple[pd.DataFrame, dict[str, object]]:
     """Read the feature table written by the ``features`` stage and check it matches the config.
 
@@ -266,25 +309,13 @@ def load_feature_table(cfg: Config) -> tuple[pd.DataFrame, dict[str, object]]:
 
     Raises:
         ValueError: If the stored features were built for another data version,
-            sensor subset or split.
+            sensor subset, window length or split.
     """
     from src.utils import read_json
-    from src.windows import window_geometry
 
     out = Path(cfg.paths.features_dir)
     meta = read_json(out / "meta.json")
-    expected = {
-        "data_version": cfg.data.version,
-        "sensor_subset": cfg.data.sensor_subset,
-        "window_length": window_geometry(cfg.windows)[0],
-    }
-    for key, value in expected.items():
-        if meta[key] != value:
-            raise ValueError(
-                f"features were built with {key}={meta[key]!r}, config has {value!r}; run `dvc repro`"
-            )
-    if meta["split_subjects"]["val"] != sorted(cfg.split.val_subjects) or meta["split_subjects"][
-        "test"
-    ] != sorted(cfg.split.test_subjects):
-        raise ValueError("features were built for a different split; run `dvc repro`")
+    reason = feature_mismatch(cfg, meta)
+    if reason is not None:
+        raise ValueError(f"{reason}; run `dvc repro`")
     return pd.read_parquet(out / "features.parquet"), meta

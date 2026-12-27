@@ -1,0 +1,11 @@
+# Round D on rtx2080 (the rtx2080ti nodes were booked for ~15 h on 2026-12-10). Seed 42 is re-run
+# here as well, so every Round D/C/Final deep comparison is on one GPU type.
+# Submit: scripts/submit_sweep.sh configs/sweeps/round_d_seeds_rtx2080.txt "<hypothesis>" --gres=gpu:rtx2080:1
+train.lr=0.0003 seed=42
+train.lr=0.0003 seed=1
+train.lr=0.0003 seed=2
+train.lr=0.0003 seed=3
+train.lr=0.0003 model.name=cnn_gru seed=42
+train.lr=0.0003 model.name=cnn_gru seed=1
+train.lr=0.0003 model.name=cnn_gru seed=2
+train.lr=0.0003 model.name=cnn_gru seed=3

@@ -517,17 +517,19 @@ def run_baseline(
     Returns:
         The training outcome.
     """
-    from src.features import compute_feature_table, load_feature_table
+    from src.features import compute_feature_table, load_feature_table, stored_features_match
     from src.models.baseline import build_baseline, feature_importances
     from src.schemas import FEATURE_PREFIX
 
     set_seed(cfg.seed)
     if split is not None:
         cfg = cfg.model_copy(update={"split": split})
-    if split is None and (Path(cfg.paths.features_dir) / "meta.json").exists():
-        table, fmeta = load_feature_table(cfg)
-    else:
-        table, fmeta = compute_feature_table(cfg, split)
+    # The DVC `features` output is reused when it was built for this exact config; any other
+    # version, sensor subset, window length or split (LOSO, Round C, data round) is computed
+    # in memory from the right data version, and the run is tagged with where features came from.
+    from_stage = split is None and stored_features_match(cfg)
+    table, fmeta = load_feature_table(cfg) if from_stage else compute_feature_table(cfg, split)
+    features_source = "features_stage" if from_stage else "in_memory"
     names = [c for c in table.columns if c.startswith(FEATURE_PREFIX)]
     x_tr, y_tr, _ = _feature_split(table, "train")
     x_va, y_va, s_va = _feature_split(table, "val")
@@ -542,7 +544,11 @@ def run_baseline(
             run_name=make_run_name(cfg, "baseline"),
             allow_dirty=allow_dirty,
             parent_run_id=parent_run_id,
-            extra_tags={"model.kind": f"baseline-{cfg.baseline.model}", **(extra_tags or {})},
+            extra_tags={
+                "model.kind": f"baseline-{cfg.baseline.model}",
+                "features.source": features_source,
+                **(extra_tags or {}),
+            },
             data_dir=resolve_clean_dir(cfg),
         ) as tracker:
             tracker.log_params(
